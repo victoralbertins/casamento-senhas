@@ -12,7 +12,7 @@ window.CASAMENTO = {
 
   // URL do Apps Script publicado como "App da Web" (termina em /exec).
   // Enquanto estiver vazio, o site funciona em MODO DEMONSTRAÇÃO.
-  api: '',
+  api: 'https://script.google.com/macros/s/AKfycbx4rPxVFHVg9SG366ClBSQrIQtn449mdO6z0x4VOzdo7gfo7ZqFuQ1OKsYED599Rm_P/exec',
 
   // Mensagem enviada no WhatsApp (uma por convite/família).
   // {nome} = primeiro nome (convite individual) ou nome do convite (ex.: "Família Jones");
