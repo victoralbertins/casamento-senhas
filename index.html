@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Vanessa & Gabriel · Suas senhas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="demo" class="faixa-demo oculto">Modo demonstração: veja <a href="?f=FAM001">um convite de família</a> ou <a href="?c=DEMO01">uma senha individual</a></div>
+
+<main class="convite-pagina">
+  <article class="convite" id="convite" aria-live="polite">
+    <div class="monograma" id="iniciais"></div>
+    <h1 class="noivos" id="noivos"></h1>
+    <p class="frase">têm a alegria de convidar</p>
+
+    <div id="carregando" class="muted">Carregando suas senhas…</div>
+
+    <div id="conteudo" class="oculto">
+      <p class="para" id="para">Convidado(a)</p>
+      <p class="nome-convidado" id="titulo"></p>
+      <p class="valida-para" id="resumo"></p>
+
+      <dl class="detalhes" id="detalhes"></dl>
+
+      <div id="pessoas"></div>
+
+      <div class="acoes">
+        <button class="btn" id="salvarTodas" type="button">Salvar senha no celular</button>
+        <a class="btn claro oculto" id="mapa" target="_blank" rel="noopener">Como chegar</a>
+      </div>
+      <p class="aviso">Cada pessoa apresenta o <b>próprio QR code</b> na entrada. Cada um é único e só pode ser usado uma vez — não compartilhe fora do convite.</p>
+    </div>
+
+    <div id="erro" class="oculto">
+      <p class="nome-convidado" style="font-size:1.3rem">Não encontramos este convite.</p>
+      <p class="muted">Confira se o link está completo ou fale com os noivos.</p>
+    </div>
+  </article>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(async function () {
+  const { CFG, api, linkConvite, extrairSenha, qrSvg, qrNoCanvas, esc } = App;
+  const $ = id => document.getElementById(id);
+  $('iniciais').textContent = CFG.iniciais;
+  $('noivos').textContent = CFG.noivos;
+  if (App.modoDemo) $('demo').classList.remove('oculto');
+
+  const q = new URLSearchParams(location.search);
+  const familia = extrairSenha(q.get('f'));
+  const senha = familia ? '' : extrairSenha(q.get('c'));
+  const falhar = () => { $('carregando').classList.add('oculto'); $('erro').classList.remove('oculto'); };
+  if (!familia && !senha) return falhar();
+
+  // Guarda o último convite aberto neste aparelho para funcionar sem internet.
+  const CACHE = 'casamento-convite-' + (familia ? 'f-' + familia : 'c-' + senha);
+  let dados;
+  try {
+    const r = familia ? await api({ acao: 'familia', f: familia }) : await api({ acao: 'convite', c: senha });
+    // Normaliza: os dois formatos viram { convite, pessoas: [...] }.
+    dados = !r.ok ? r : familia ? r
+      : { ok: true, convite: r.convite, pessoas: [{ senha: r.senha, nome: r.nome, mesa: r.mesa, situacao: r.situacao }] };
+    if (dados.ok) localStorage.setItem(CACHE, JSON.stringify(dados));
+  } catch (e) {
+    const c = localStorage.getItem(CACHE);
+    dados = c ? JSON.parse(c) : { ok: false };
+  }
+  if (!dados.ok) return falhar();
+
+  const pessoas = dados.pessoas;
+  const varias = pessoas.length > 1;
+  const mesas = [...new Set(pessoas.map(p => String(p.mesa || '')).filter(Boolean))];
+
+  $('para').textContent = varias ? 'Convite' : 'Convidado(a)';
+  $('titulo').textContent = varias ? dados.convite : pessoas[0].nome;
+  $('resumo').textContent = varias
+    ? `${pessoas.length} senhas · uma para cada pessoa`
+    : 'Senha pessoal · válida para 1 pessoa';
+
+  const det = [['Data', CFG.data]];
+  if (CFG.horario) det.push(['Horário', CFG.horario]);
+  if (mesas.length === 1) det.push(['Mesa', mesas[0]]);
+  det.push(['Local', CFG.local + (CFG.endereco ? ' · ' + CFG.endereco : '')]);
+  $('detalhes').innerHTML = det.map(([k, v], i) =>
+    `<div class="${(i === det.length - 1 && det.length % 2 === 1) ? 'largo' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`
+  ).join('');
+  if (CFG.mapa) { $('mapa').href = CFG.mapa; $('mapa').classList.remove('oculto'); }
+
+  // Um cartão (nome + QR + código) por pessoa.
+  $('pessoas').innerHTML = pessoas.map((p, i) => `
+    <section class="pessoa">
+      ${varias ? `<p class="pessoa-nome">${esc(p.nome)}</p>` : ''}
+      ${p.situacao === 'USADA' ? '<div class="selo-usada">✓ Entrada registrada</div>' : ''}
+      <div class="qr-caixa" role="img" aria-label="QR code da senha de ${esc(p.nome)}">${qrSvg(linkConvite(p.senha))}</div>
+      <p class="codigo">${esc(p.senha)}</p>
+      ${varias && mesas.length > 1 && p.mesa ? `<p class="valida-para">Mesa ${esc(p.mesa)}</p>` : ''}
+      ${varias ? `<button class="btn claro pequeno" type="button" data-i="${i}">Salvar esta senha</button>` : ''}
+    </section>`).join('');
+
+  document.title = CFG.noivos + ' · ' + (varias ? dados.convite : 'Senha de ' + pessoas[0].nome);
+  $('salvarTodas').textContent = varias ? `Salvar as ${pessoas.length} senhas no celular` : 'Salvar senha no celular';
+  $('carregando').classList.add('oculto');
+  $('conteudo').classList.remove('oculto');
+
+  // --------- gera a imagem de uma senha para salvar na galeria ---------
+  async function imagem(p) {
+    try { await document.fonts.ready; } catch (e) {}
+    const link = linkConvite(p.senha);
+    const W = 1080, H = 1620, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#f7f3ec'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fffdf9'; g.fillRect(60, 60, W - 120, H - 120);
+    g.strokeStyle = '#e6dfd2'; g.lineWidth = 3; g.strokeRect(84, 84, W - 168, H - 168);
+    g.textAlign = 'center';
+    const serif = "'Cormorant Garamond', Georgia, serif";
+    g.fillStyle = '#b08d57'; g.font = `500 40px ${serif}`;
+    g.fillText(CFG.iniciais.split('').join(' '), W / 2, 210);
+    g.fillStyle = '#1f2a24'; g.font = `500 96px ${serif}`;
+    g.fillText(CFG.noivos, W / 2, 320);
+    g.fillStyle = '#6b736c'; g.font = `italic 500 44px ${serif}`;
+    g.fillText(CFG.data, W / 2, 390);
+    g.font = '500 28px Inter, sans-serif';
+    g.fillText('CONVIDADO(A)', W / 2, 480);
+    g.fillStyle = '#1f2a24'; g.font = `600 64px ${serif}`;
+    let nome = p.nome; while (g.measureText(nome).width > W - 240 && nome.length > 4) nome = nome.slice(0, -2) + '…';
+    g.fillText(nome, W / 2, 555);
+    const q = 560, qx = (W - q) / 2, qy = 620;
+    g.fillStyle = '#fff'; g.fillRect(qx - 30, qy - 30, q + 60, q + 60);
+    g.strokeStyle = '#e6dfd2'; g.strokeRect(qx - 30, qy - 30, q + 60, q + 60);
+    qrNoCanvas(g, link, qx, qy, q);
+    g.fillStyle = '#1f2a24'; g.font = '600 64px ui-monospace, Menlo, monospace';
+    g.fillText(p.senha.split('').join(' '), W / 2, 1320);
+    g.fillStyle = '#6b736c'; g.font = '400 30px Inter, sans-serif';
+    g.fillText('Senha pessoal · válida para 1 pessoa', W / 2, 1375);
+    g.fillText(CFG.local + (p.mesa ? '  ·  Mesa ' + p.mesa : ''), W / 2, 1425);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    const arquivo = 'senha-' + p.nome.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '-' + p.senha + '.png';
+    return new File([blob], arquivo, { type: 'image/png' });
+  }
+
+  async function salvar(lista) {
+    const arquivos = [];
+    for (const p of lista) arquivos.push(await imagem(p));
+    if (navigator.canShare && navigator.canShare({ files: arquivos })) {
+      try { await navigator.share({ files: arquivos, title: 'Senhas do casamento' }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    for (const f of arquivos) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      await new Promise(r => setTimeout(r, 300)); // alguns navegadores bloqueiam downloads seguidos
+    }
+  }
+
+  $('salvarTodas').addEventListener('click', () => salvar(pessoas));
+  $('pessoas').addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]'); if (b) salvar([pessoas[+b.dataset.i]]);
+  });
+})();
+</script>
+</body>
+</html>

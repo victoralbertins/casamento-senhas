@@ -1,0 +1,153 @@
+:root {
+  --papel: #f7f3ec;
+  --cartao: #fffdf9;
+  --tinta: #1f2a24;
+  --suave: #6b736c;
+  --verde: #3d5a47;
+  --dourado: #b08d57;
+  --linha: #e6dfd2;
+  --ok: #2e7d4f;
+  --erro: #b3261e;
+  --serif: 'Cormorant Garamond', 'Times New Roman', Georgia, serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--sans);
+  color: var(--tinta);
+  background: var(--papel);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.45;
+}
+button, input, select { font: inherit; color: inherit; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  min-height: 44px; padding: .6em 1.2em; border-radius: 999px;
+  border: 1px solid var(--verde); background: var(--verde); color: #fff;
+  text-decoration: none; cursor: pointer; font-weight: 500; font-size: .95rem;
+}
+.btn.claro { background: transparent; color: var(--verde); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.pequeno { min-height: 34px; padding: .3em .9em; font-size: .85rem; }
+input[type=text], input[type=password], input[type=search], select {
+  width: 100%; min-height: 44px; padding: .55em .8em; border-radius: 10px;
+  border: 1px solid var(--linha); background: #fff;
+}
+.muted { color: var(--suave); }
+.oculto { display: none !important; }
+
+/* ---------------- Convite ---------------- */
+.convite-pagina {
+  min-height: 100svh; display: flex; align-items: center; justify-content: center;
+  padding: 24px 16px 40px;
+}
+.convite {
+  width: 100%; max-width: 400px; background: var(--cartao);
+  border: 1px solid var(--linha); border-radius: 18px;
+  padding: 36px 28px 28px; text-align: center; position: relative;
+  box-shadow: 0 1px 2px rgba(31,42,36,.04), 0 12px 32px rgba(31,42,36,.07);
+}
+.convite::before {
+  content: ''; position: absolute; inset: 8px; border: 1px solid var(--linha);
+  border-radius: 12px; pointer-events: none;
+}
+.monograma {
+  font-family: var(--serif); font-size: 1.05rem; letter-spacing: .3em;
+  color: var(--dourado); margin-bottom: 14px;
+}
+.noivos {
+  font-family: var(--serif); font-weight: 500; font-size: 2.4rem; line-height: 1.05;
+  margin: 0 0 10px;
+}
+.convite .frase { font-family: var(--serif); font-size: 1.15rem; font-style: italic; margin: 0 0 22px; color: var(--suave); }
+.para { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--suave); margin: 0; }
+.nome-convidado { font-family: var(--serif); font-size: 1.7rem; font-weight: 600; margin: 4px 0 20px; text-wrap: balance; }
+.qr-caixa {
+  width: 220px; margin: 0 auto; padding: 10px; background: #fff;
+  border: 1px solid var(--linha); border-radius: 12px;
+}
+.qr-caixa svg { display: block; width: 100%; height: auto; }
+.codigo {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 1.35rem;
+  letter-spacing: .25em; margin: 12px 0 2px; font-weight: 600;
+}
+.valida-para { font-size: .82rem; color: var(--suave); margin: 0 0 20px; }
+.detalhes {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0 0 22px;
+  border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha);
+}
+.detalhes div { padding: 12px 6px; }
+.detalhes div + div { border-left: 1px solid var(--linha); }
+.detalhes dt { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--suave); }
+.detalhes dd { margin: 2px 0 0; font-family: var(--serif); font-size: 1.15rem; font-weight: 600; }
+.detalhes .largo { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--linha); }
+.pessoa { padding: 18px 0 20px; }
+.pessoa + .pessoa { border-top: 1px dashed var(--linha); }
+#pessoas { margin: 0 0 18px; }
+.pessoa-nome { font-family: var(--serif); font-size: 1.35rem; font-weight: 600; margin: 0 0 10px; }
+.pessoa .codigo { margin-bottom: 8px; }
+.pessoa .btn.pequeno { margin-top: 4px; }
+.acoes { display: flex; flex-direction: column; gap: 10px; }
+.aviso { font-size: .8rem; color: var(--suave); margin: 16px 0 0; }
+.selo-usada {
+  display: inline-block; margin: 0 0 16px; padding: 4px 12px; border-radius: 999px;
+  background: #eef4ef; color: var(--ok); font-size: .82rem; font-weight: 600;
+}
+.faixa-demo {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10; text-align: center;
+  background: #fff4d6; color: #6b4e00; font-size: .8rem; padding: 6px 10px;
+}
+
+/* ---------------- Telas de equipe (envio / portaria) ---------------- */
+.equipe { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+.equipe h1 { font-family: var(--serif); font-size: 2rem; font-weight: 600; margin: 8px 0 4px; }
+.cartao {
+  background: var(--cartao); border: 1px solid var(--linha); border-radius: 14px; padding: 16px;
+}
+.entrar { max-width: 360px; margin: 12vh auto 0; display: grid; gap: 12px; }
+.numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
+.numeros .cartao { padding: 10px 12px; }
+.numeros b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.numeros span { font-size: .75rem; color: var(--suave); }
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.filtros input { flex: 1 1 200px; }
+.lista { display: grid; gap: 8px; }
+.item {
+  display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
+  background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px;
+}
+.item .nome { font-weight: 600; }
+.item .meta { font-size: .8rem; color: var(--suave); display: flex; gap: 10px; flex-wrap: wrap; }
+.item .botoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tag { font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: #efece5; color: var(--suave); }
+.tag.verde { background: #e7f1ea; color: var(--ok); }
+.tag.vermelha { background: #fbeae8; color: var(--erro); }
+@media (max-width: 560px) {
+  .numeros { grid-template-columns: repeat(2, 1fr); }
+  .item { grid-template-columns: 1fr; }
+  .item .botoes { justify-content: flex-start; }
+}
+
+/* ---------------- Portaria ---------------- */
+.camera {
+  position: relative; width: 100%; aspect-ratio: 1; max-height: 60vh; background: #111;
+  border-radius: 14px; overflow: hidden;
+}
+.camera video { width: 100%; height: 100%; object-fit: cover; }
+.camera .mira {
+  position: absolute; inset: 18%; border: 3px solid rgba(255,255,255,.85); border-radius: 18px;
+}
+.camera .msg { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; color: #fff; font-size: .9rem; }
+.resultado {
+  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; padding: 24px; color: #fff;
+}
+.resultado.ok { background: var(--ok); }
+.resultado.erro { background: var(--erro); }
+.resultado .icone { font-size: 4.5rem; line-height: 1; }
+.resultado .titulo { font-size: 2rem; font-weight: 700; margin: 12px 0 4px; }
+.resultado .nome { font-family: var(--serif); font-size: 2.2rem; font-weight: 600; margin: 6px 0; }
+.resultado .info { font-size: 1.1rem; opacity: .92; }
+.resultado .btn { margin-top: 28px; background: #fff; color: var(--tinta); border-color: #fff; min-width: 200px; }
+.status-rede { font-size: .8rem; }

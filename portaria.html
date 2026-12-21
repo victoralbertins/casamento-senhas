@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portaria</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="demo" class="faixa-demo oculto">Modo demonstração · PIN: 1234 · senha de teste: DEMO01</div>
+
+<form id="login" class="entrar cartao">
+  <h1 style="font-family:var(--serif);margin:0">Portaria</h1>
+  <input type="text" id="porteiro" placeholder="Seu nome" autocomplete="name" required>
+  <input type="password" id="pin" inputmode="numeric" placeholder="PIN" required>
+  <button class="btn" type="submit">Começar</button>
+  <p id="loginErro" class="oculto" style="color:var(--erro);margin:0"></p>
+</form>
+
+<main id="tela" class="equipe oculto">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+    <h1>Portaria</h1>
+    <span class="status-rede muted" id="rede"></span>
+  </div>
+
+  <div class="numeros">
+    <div class="cartao"><b id="nEntraram">0</b><span>entraram</span></div>
+    <div class="cartao"><b id="nFaltam">0</b><span>faltam</span></div>
+    <div class="cartao"><b id="nTotal">0</b><span>senhas</span></div>
+    <div class="cartao"><b id="nFila">0</b><span>a sincronizar</span></div>
+  </div>
+
+  <div class="camera">
+    <video id="video" playsinline muted></video>
+    <div class="mira"></div>
+    <div class="msg" id="camMsg">Aponte para o QR code</div>
+  </div>
+
+  <form id="manual" class="filtros" style="margin-top:12px">
+    <input type="text" id="codigoManual" placeholder="Digitar senha ou buscar nome" autocapitalize="characters" autocomplete="off">
+    <button class="btn" type="submit">Conferir</button>
+  </form>
+  <div class="lista" id="sugestoes"></div>
+</main>
+
+<div id="resultado" class="resultado oculto" role="alert">
+  <div class="icone" id="rIcone"></div>
+  <div class="titulo" id="rTitulo"></div>
+  <div class="nome" id="rNome"></div>
+  <div class="info" id="rInfo"></div>
+  <button class="btn" id="rFechar" type="button">Próximo</button>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/vendor/jsQR.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  const { api, extrairSenha, esc } = App;
+  const $ = id => document.getElementById(id);
+  if (App.modoDemo) $('demo').classList.remove('oculto');
+
+  // Lista guardada no aparelho: a portaria continua funcionando sem internet.
+  const K_LISTA = 'portaria-lista', K_FILA = 'portaria-fila';
+  let PIN = localStorage.getItem('portaria-pin') || '';
+  let PORTEIRO = localStorage.getItem('portaria-nome') || '';
+  let lista = JSON.parse(localStorage.getItem(K_LISTA) || '[]');
+  let fila = JSON.parse(localStorage.getItem(K_FILA) || '[]');
+  const salvar = () => {
+    localStorage.setItem(K_LISTA, JSON.stringify(lista));
+    localStorage.setItem(K_FILA, JSON.stringify(fila));
+    contar();
+  };
+  const agora = () => new Date().toLocaleString('pt-BR');
+  const hora = s => (String(s).match(/\d{1,2}:\d{2}/) || [s])[0];
+
+  function contar() {
+    const ent = lista.filter(s => s.situacao === 'USADA').length;
+    const val = lista.filter(s => s.situacao !== 'CANCELADA').length;
+    $('nEntraram').textContent = ent;
+    $('nFaltam').textContent = val - ent;
+    $('nTotal').textContent = val;
+    $('nFila').textContent = fila.length;
+    $('rede').textContent = navigator.onLine ? '● online' : '● sem internet';
+    $('rede').style.color = navigator.onLine ? 'var(--ok)' : 'var(--erro)';
+  }
+
+  async function atualizarLista() {
+    const r = await api({ acao: 'lista', pin: PIN });
+    if (!r.ok) throw new Error(r.motivo === 'pin' ? 'PIN incorreto.' : 'Erro ao carregar.');
+    // Mantém como USADA o que este aparelho registrou e ainda não sincronizou.
+    const pend = new Map(fila.map(f => [f.c, f]));
+    lista = r.senhas.map(s => pend.has(s.senha) && s.situacao !== 'USADA'
+      ? Object.assign(s, { situacao: 'USADA', entrada: pend.get(s.senha).quando, por: PORTEIRO }) : s);
+    salvar();
+  }
+
+  async function sincronizar() {
+    if (!fila.length || !navigator.onLine) return;
+    for (const f of [...fila]) {
+      try {
+        await api({ acao: 'entrada', pin: PIN, c: f.c, por: f.por, quando: f.quando });
+        fila = fila.filter(x => x !== f); salvar();
+      } catch (e) { break; }
+    }
+  }
+
+  // ------------------- conferência -------------------
+  let ocupado = false;
+  async function conferir(texto) {
+    if (ocupado) return;
+    const c = extrairSenha(texto);
+    if (!c) return;
+    ocupado = true;
+    const s = lista.find(x => x.senha === c);
+    if (!s) return mostrar('erro', 'Senha não encontrada', '', c);
+    if (s.situacao === 'CANCELADA') return mostrar('erro', 'Senha cancelada', s.nome, 'Chame os noivos ou o cerimonial');
+    if (s.situacao === 'USADA') return mostrar('erro', 'Senha já usada', s.nome, `Entrou às ${hora(s.entrada)}${s.por ? ' · conferida por ' + s.por : ''}`);
+
+    const quando = agora();
+    // A lista pode ter sido recarregada durante a chamada à planilha:
+    // marca a pessoa na lista atual (e não numa cópia antiga).
+    const marcar = dados => {
+      const atual = lista.find(x => x.senha === c) || s;
+      Object.assign(s, dados); Object.assign(atual, dados); salvar();
+    };
+    try {
+      const r = await api({ acao: 'entrada', pin: PIN, c, por: PORTEIRO, quando });
+      if (r.ok) {
+        marcar({ situacao: 'USADA', entrada: r.entrada || quando, por: PORTEIRO });
+        return mostrar('ok', 'Pode entrar', s.nome, detalhe(s));
+      }
+      if (r.motivo === 'usada') {
+        marcar({ situacao: 'USADA', entrada: r.entrada, por: r.por });
+        return mostrar('erro', 'Senha já usada', s.nome, `Entrou às ${hora(r.entrada)}${r.por ? ' · conferida por ' + r.por : ''}`);
+      }
+      return mostrar('erro', r.motivo === 'cancelada' ? 'Senha cancelada' : 'Senha não encontrada', s.nome, '');
+    } catch (e) {
+      // Sem internet: libera com base na lista do aparelho e sincroniza depois.
+      fila.push({ c, por: PORTEIRO, quando });
+      marcar({ situacao: 'USADA', entrada: quando, por: PORTEIRO });
+      return mostrar('ok', 'Pode entrar', s.nome, [detalhe(s), 'sem internet, sincroniza depois'].filter(Boolean).join(' · '));
+    }
+  }
+
+  // "Mesa 12 · Família Paulo (2 de 3 entraram)"
+  function detalhe(s) {
+    const partes = [];
+    if (s.mesa) partes.push('Mesa ' + s.mesa);
+    if (s.convite && s.convite !== s.nome) {
+      const fam = lista.filter(x => x.convite === s.convite && x.situacao !== 'CANCELADA');
+      partes.push(`${s.convite} (${fam.filter(x => x.situacao === 'USADA').length} de ${fam.length} entraram)`);
+    }
+    return partes.join(' · ');
+  }
+
+  function mostrar(tipo, titulo, nome, info) {
+    $('resultado').className = 'resultado ' + tipo;
+    $('rIcone').textContent = tipo === 'ok' ? '✓' : '✕';
+    $('rTitulo').textContent = titulo;
+    $('rNome').textContent = nome || '';
+    $('rInfo').textContent = info || '';
+    if (navigator.vibrate) navigator.vibrate(tipo === 'ok' ? 80 : [120, 80, 120]);
+    $('rFechar').focus();
+  }
+  $('rFechar').addEventListener('click', () => {
+    $('resultado').classList.add('oculto');
+    $('codigoManual').value = ''; $('sugestoes').innerHTML = '';
+    setTimeout(() => { ocupado = false; }, 400);
+  });
+
+  // ------------------- digitação / busca por nome -------------------
+  $('codigoManual').addEventListener('input', () => {
+    const q = $('codigoManual').value.trim().toLowerCase();
+    if (q.length < 2) { $('sugestoes').innerHTML = ''; return; }
+    const achados = lista.filter(s => s.nome.toLowerCase().includes(q) || String(s.convite || '').toLowerCase().includes(q) || s.senha.toLowerCase().startsWith(q)).slice(0, 8);
+    $('sugestoes').innerHTML = achados.map(s => `
+      <div class="item">
+        <div><div class="nome">${esc(s.nome)}</div>
+          <div class="meta"><span>${esc(s.senha)}</span>${s.convite && s.convite !== s.nome ? `<span>${esc(s.convite)}</span>` : ''}${s.mesa ? `<span>Mesa ${esc(s.mesa)}</span>` : ''}
+          ${s.situacao === 'USADA' ? `<span class="tag vermelha">entrou ${esc(hora(s.entrada))}</span>` : ''}</div></div>
+        <div class="botoes"><button class="btn pequeno" type="button" data-c="${esc(s.senha)}">Dar entrada</button></div>
+      </div>`).join('');
+  });
+  $('sugestoes').addEventListener('click', e => {
+    const b = e.target.closest('button[data-c]'); if (b) conferir(b.dataset.c);
+  });
+  $('manual').addEventListener('submit', e => { e.preventDefault(); conferir($('codigoManual').value); });
+
+  // ------------------- câmera -------------------
+  async function iniciarCamera() {
+    const video = $('video');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      video.srcObject = stream; await video.play();
+    } catch (e) {
+      $('camMsg').textContent = 'Câmera indisponível — digite a senha abaixo';
+      return;
+    }
+    const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+    const detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+    async function quadro() {
+      if (!ocupado && video.readyState >= 2) {
+        let texto = null;
+        if (detector) {
+          try { const r = await detector.detect(video); if (r[0]) texto = r[0].rawValue; } catch (e) {}
+        } else {
+          const w = 480, h = Math.round(480 * video.videoHeight / video.videoWidth);
+          cv.width = w; cv.height = h; g.drawImage(video, 0, 0, w, h);
+          const r = jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+          if (r) texto = r.data;
+        }
+        if (texto) conferir(texto);
+      }
+      requestAnimationFrame(quadro);
+    }
+    quadro();
+  }
+
+  // ------------------- início -------------------
+  async function comecar() {
+    $('login').classList.add('oculto'); $('tela').classList.remove('oculto');
+    contar(); iniciarCamera();
+    sincronizar().then(() => atualizarLista()).catch(() => {});
+    setInterval(() => sincronizar().then(() => atualizarLista()).catch(() => {}), 30000);
+    addEventListener('online', () => { contar(); sincronizar(); });
+    addEventListener('offline', contar);
+  }
+
+  $('login').addEventListener('submit', async e => {
+    e.preventDefault();
+    PIN = $('pin').value.trim(); PORTEIRO = $('porteiro').value.trim();
+    try {
+      await atualizarLista();
+      localStorage.setItem('portaria-pin', PIN); localStorage.setItem('portaria-nome', PORTEIRO);
+      comecar();
+    } catch (err) {
+      $('loginErro').textContent = err.message || 'Sem conexão com a planilha.';
+      $('loginErro').classList.remove('oculto');
+    }
+  });
+  $('porteiro').value = PORTEIRO;
+  if (PIN && lista.length) comecar();
+})();
+</script>
+</body>
+</html>

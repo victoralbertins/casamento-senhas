@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Envio dos convites</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="demo" class="faixa-demo oculto">Modo demonstração · PIN: 1234</div>
+
+<form id="login" class="entrar cartao">
+  <h1 style="font-family:var(--serif);margin:0">Envio dos convites</h1>
+  <p class="muted" style="margin:0">Área dos noivos. Digite o PIN.</p>
+  <input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="PIN" required>
+  <button class="btn" type="submit">Entrar</button>
+  <p id="loginErro" class="oculto" style="color:var(--erro);margin:0">PIN incorreto.</p>
+</form>
+
+<main id="tela" class="equipe oculto">
+  <h1>Envio dos convites</h1>
+  <p class="muted" style="margin:0">Uma mensagem por convite: o link abre as senhas de todas as pessoas da família. Toque em <b>WhatsApp</b> e é só enviar.</p>
+
+  <div class="numeros">
+    <div class="cartao"><b id="nTotal">0</b><span>convites (<span id="nPessoas">0</span> pessoas)</span></div>
+    <div class="cartao"><b id="nEnviadas">0</b><span>enviados</span></div>
+    <div class="cartao"><b id="nAbertas">0</b><span>abriram o link</span></div>
+    <div class="cartao"><b id="nFaltam">0</b><span>faltam enviar</span></div>
+  </div>
+
+  <div class="filtros">
+    <input type="search" id="busca" placeholder="Buscar convite ou nome…">
+    <select id="filtro" style="width:auto">
+      <option value="faltam">Faltam enviar</option>
+      <option value="naoabriu">Enviados, não abriram</option>
+      <option value="todos">Todos</option>
+    </select>
+  </div>
+  <div class="lista" id="lista"></div>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  const { CFG, api, linkFamilia, esc } = App;
+  const $ = id => document.getElementById(id);
+  if (App.modoDemo) $('demo').classList.remove('oculto');
+  let PIN = sessionStorage.getItem('pin-envio') || '';
+  let convites = [];
+
+  async function carregar() {
+    const r = await api({ acao: 'lista', pin: PIN });
+    if (!r.ok) throw new Error(r.motivo);
+    convites = r.convites || [];
+    $('login').classList.add('oculto'); $('tela').classList.remove('oculto');
+    desenhar();
+  }
+
+  $('login').addEventListener('submit', async e => {
+    e.preventDefault();
+    PIN = $('pin').value.trim();
+    try { await carregar(); sessionStorage.setItem('pin-envio', PIN); }
+    catch (err) { $('loginErro').classList.remove('oculto'); }
+  });
+  if (PIN) carregar().catch(() => {});
+
+  function telefone(w) {
+    let n = String(w || '').replace(/\D/g, '');
+    if (!n) return '';
+    if (n.length <= 11) n = '55' + n; // número brasileiro sem DDI
+    return n;
+  }
+
+  // Convite individual: cumprimenta pelo primeiro nome. Família: pelo nome do convite.
+  function saudacao(c) {
+    return c.pessoas === 1 && c.convite.startsWith(c.quem)
+      ? c.quem.trim().split(/\s+/)[0] : c.convite;
+  }
+
+  function desenhar() {
+    const q = $('busca').value.trim().toLowerCase();
+    const f = $('filtro').value;
+    $('nTotal').textContent = convites.length;
+    $('nPessoas').textContent = convites.reduce((t, c) => t + c.pessoas, 0);
+    $('nEnviadas').textContent = convites.filter(c => c.enviado).length;
+    $('nAbertas').textContent = convites.filter(c => c.abriu).length;
+    $('nFaltam').textContent = convites.filter(c => !c.enviado).length;
+
+    const vis = convites.filter(c =>
+      (!q || c.convite.toLowerCase().includes(q) || c.quem.toLowerCase().includes(q)) &&
+      (f === 'todos' || (f === 'faltam' && !c.enviado) || (f === 'naoabriu' && c.enviado && !c.abriu)));
+
+    $('lista').innerHTML = vis.map(c => `
+      <div class="item">
+        <div>
+          <div class="nome">${esc(c.convite)} <span class="muted" style="font-weight:400">· ${c.pessoas} ${c.pessoas === 1 ? 'pessoa' : 'pessoas'}</span></div>
+          ${c.pessoas > 1 ? `<div class="meta"><span>${esc(c.quem)}</span></div>` : ''}
+          <div class="meta">
+            ${c.mesa ? `<span>Mesa ${esc(c.mesa)}</span>` : ''}
+            ${c.whats ? `<span>${esc(c.whats)}</span>` : `<span>sem WhatsApp</span>`}
+            ${c.enviado ? `<span class="tag verde">enviado</span>` : `<span class="tag">não enviado</span>`}
+            ${c.abriu ? `<span class="tag verde">abriu ${esc(c.abriu)}</span>` : ''}
+          </div>
+        </div>
+        <div class="botoes">
+          <button class="btn pequeno" data-zap="${esc(c.codigo)}" type="button">WhatsApp</button>
+          <button class="btn pequeno claro" data-copiar="${esc(c.codigo)}" type="button">Copiar link</button>
+        </div>
+      </div>`).join('') || '<p class="muted">Nada por aqui.</p>';
+  }
+  $('busca').addEventListener('input', desenhar);
+  $('filtro').addEventListener('change', desenhar);
+
+  $('lista').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const c = convites.find(x => x.codigo === (b.dataset.zap || b.dataset.copiar));
+    const link = linkFamilia(c.codigo);
+    if (b.dataset.copiar) {
+      await navigator.clipboard.writeText(link);
+      b.textContent = 'Copiado!'; setTimeout(() => b.textContent = 'Copiar link', 1500);
+      return;
+    }
+    const pessoas = c.pessoas === 1 ? '1 pessoa' : c.pessoas + ' pessoas';
+    const texto = CFG.mensagem
+      .replace('{nome}', saudacao(c)).replace('{pessoas}', pessoas).replace('{link}', link);
+    window.open(`https://wa.me/${telefone(c.whats)}?text=${encodeURIComponent(texto)}`, '_blank');
+    if (!c.enviado) {
+      c.enviado = new Date().toLocaleString('pt-BR');
+      desenhar();
+      api({ acao: 'enviada', pin: PIN, f: c.codigo }).catch(() => {});
+    }
+  });
+})();
+</script>
+</body>
+</html>
