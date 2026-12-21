@@ -22,13 +22,9 @@ recebe um convite só seu.
 ## Como colocar no ar
 
 ### 1. Apps Script (na planilha)
-O projeto Apps Script da planilha já tem o código que recebe as confirmações (RSVP).
-**Não apague esse código** — o de senhas entra ao lado dele:
-
 1. Abra a **Planilha_Casamento** → *Extensões* → *Apps Script*.
-2. No arquivo que já existe (`Código.gs`), troque só a função `doGet` pela versão de
-   [`apps-script/Rsvp.gs`](apps-script/Rsvp.gs) (ela repassa os pedidos do site de senhas).
-   Clique em **+** → *Script*, chame de `Senhas` e cole [`apps-script/Senhas.gs`](apps-script/Senhas.gs). Salve.
+2. **Apague todo o código** que estiver lá (era o do RSVP, que foi encerrado — as respostas
+   já recebidas continuam na aba *Confirmações*) e cole [`apps-script/Senhas.gs`](apps-script/Senhas.gs). Salve.
 3. Recarregue a planilha. Vai aparecer o menu **💍 Senhas**.
 4. **💍 Senhas → Definir PIN da equipe** (ex.: `4821`).
 5. Preencha a coluna **J** da aba *Convidados* com o nome de cada família.
@@ -37,10 +33,9 @@ O projeto Apps Script da planilha já tem o código que recebe as confirmações
    convidados ou famílias: quem já tem senha mantém a mesma, e cada convite mantém código,
    WhatsApp e histórico de envio.
 7. *Implantar* → **Gerenciar implantações** → na implantação que já existe, ✏️ *Editar* →
-   *Versão*: **Nova versão** → *Implantar*. A URL `/exec` continua a mesma (o site de RSVP
-   não muda nada) e é essa URL que vai no `config.js`. A primeira vez pede autorização nova.
-   (Se ainda não houver implantação: *Nova implantação* → **App da Web**, executar como **Eu**,
-   acesso **Qualquer pessoa**.)
+   *Versão*: **Nova versão** → *Implantar*. A URL `/exec` continua a mesma e é ela que vai no
+   `config.js`. A primeira vez pede autorização nova. (Se não houver implantação:
+   *Nova implantação* → **App da Web**, executar como **Eu**, acesso **Qualquer pessoa**.)
 
 ### 2. Site (GitHub Pages)
 1. Em `assets/config.js`, cole a URL `/exec` em `api:` e preencha horário, endereço e link do mapa.

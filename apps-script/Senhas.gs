@@ -1,10 +1,10 @@
 /**
  * Controle de senhas — Casamento Vanessa & Gabriel
  *
- * Arquivo "Senhas.gs" do projeto Apps Script da Planilha_Casamento
- * (Extensões → Apps Script → "+" → Script → nome "Senhas").
- * Fica AO LADO do "Código.gs" das confirmações (RSVP), que continua igual,
- * exceto pelo doGet — veja o arquivo Rsvp.gs deste repositório.
+ * Cole este código em: Planilha_Casamento → Extensões → Apps Script,
+ * SUBSTITUINDO todo o código anterior (o antigo recebia as confirmações de RSVP,
+ * que foram encerradas; as respostas já gravadas continuam na aba Confirmações).
+ * Veja o passo a passo no README.md do repositório.
  *
  * Aba de origem:  "Convidados"  (A = nome, B = lado, E = RSVP, H = mesa, J = convite/família)
  * Abas geradas:   "Senhas"      (uma linha por pessoa: cada pessoa tem a sua senha)
@@ -207,8 +207,7 @@ function lerConvites_() {
 // ---------------------------------------------------------------------
 //  API usada pelo site (publicar como App da Web)
 // ---------------------------------------------------------------------
-// Chamado pelo doGet do arquivo de confirmações (RSVP) quando o pedido traz "acao".
-function senhasDoGet(e) {
+function doGet(e) {
   const p = (e && e.parameter) || {};
   let r;
   try { r = responder_(p); } catch (err) { r = { ok: false, motivo: 'erro', detalhe: String(err) }; }
