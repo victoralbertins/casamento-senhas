@@ -32,6 +32,7 @@
 
       <div class="acoes">
         <button class="btn" id="salvarTodas" type="button">Salvar senha no celular</button>
+        <button class="btn claro" id="salvarPdf" type="button">Salvar em PDF</button>
         <a class="btn claro oculto" id="mapa" target="_blank" rel="noopener">Como chegar</a>
       </div>
       <p class="aviso">Cada pessoa apresenta o <b>próprio QR code</b> na entrada. Cada um é único e só pode ser usado uma vez — não compartilhe fora do convite.</p>
@@ -107,12 +108,13 @@
     </section>`).join('');
 
   document.title = CFG.noivos + ' · ' + (varias ? dados.convite : 'Senha de ' + pessoas[0].nome);
-  $('salvarTodas').textContent = varias ? `Salvar as ${pessoas.length} senhas no celular` : 'Salvar senha no celular';
+  $('salvarTodas').textContent = varias ? `Salvar as ${pessoas.length} senhas (imagens)` : 'Salvar senha (imagem)';
+  $('salvarPdf').textContent = varias ? `Salvar as ${pessoas.length} senhas em PDF` : 'Salvar senha em PDF';
   $('carregando').classList.add('oculto');
   $('conteudo').classList.remove('oculto');
 
   // --------- gera a imagem de uma senha para salvar na galeria ---------
-  async function imagem(p) {
+  async function desenhar(p) {
     try { await document.fonts.ready; } catch (e) {}
     const link = linkConvite(p.senha);
     const W = 1080, H = 1620, cv = document.createElement('canvas');
@@ -143,14 +145,44 @@
     g.fillStyle = '#6b736c'; g.font = '400 30px Inter, sans-serif';
     g.fillText('Senha pessoal · válida para 1 pessoa', W / 2, 1375);
     g.fillText(CFG.local + (p.mesa ? '  ·  Mesa ' + p.mesa : ''), W / 2, 1425);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-    const arquivo = 'senha-' + p.nome.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '-' + p.senha + '.png';
-    return new File([blob], arquivo, { type: 'image/png' });
+    return cv;
   }
 
-  async function salvar(lista) {
-    const arquivos = [];
-    for (const p of lista) arquivos.push(await imagem(p));
+  const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+  const blobDe = (cv, tipo, q) => new Promise(r => cv.toBlob(r, tipo, q));
+
+  async function imagem(p) {
+    const blob = await blobDe(await desenhar(p), 'image/png');
+    return new File([blob], 'senha-' + slug(p.nome) + '-' + p.senha + '.png', { type: 'image/png' });
+  }
+
+  // PDF com uma página por pessoa (o mesmo cartão da imagem), montado aqui mesmo:
+  // cada página é uma imagem JPEG em tamanho 12,7 × 19 cm.
+  async function arquivoPdf(lista) {
+    const enc = new TextEncoder(), partes = [], offs = [];
+    let tam = 0;
+    const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; partes.push(b); tam += b.length; };
+    const obj = (n, ...corpo) => { offs[n] = tam; add(n + ' 0 obj\n'); corpo.forEach(add); add('\nendobj\n'); };
+    const W = 360, H = 540, total = 3 + lista.length * 3;
+    add('%PDF-1.4\n'); add(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Kids [${lista.map((_, i) => (3 + i * 3) + ' 0 R').join(' ')}] /Count ${lista.length} >>`);
+    for (let i = 0; i < lista.length; i++) {
+      const cv = await desenhar(lista[i]);
+      const jpg = new Uint8Array(await (await blobDe(cv, 'image/jpeg', 0.92)).arrayBuffer());
+      const pg = 3 + i * 3, ct = pg + 1, im = pg + 2, cmd = `q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
+      obj(pg, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+      obj(ct, `<< /Length ${cmd.length} >>\nstream\n${cmd}\nendstream`);
+      obj(im, `<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg, '\nendstream');
+    }
+    const xref = tam;
+    add(`xref\n0 ${total}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+    add(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    const nome = lista.length > 1 ? 'senhas-' + slug(dados.convite) : 'senha-' + slug(lista[0].nome) + '-' + lista[0].senha;
+    return new File(partes, nome + '.pdf', { type: 'application/pdf' });
+  }
+
+  async function salvar(arquivos) {
     if (navigator.canShare && navigator.canShare({ files: arquivos })) {
       try { await navigator.share({ files: arquivos, title: 'Senhas do casamento' }); return; }
       catch (e) { if (e.name === 'AbortError') return; }
@@ -163,9 +195,16 @@
     }
   }
 
-  $('salvarTodas').addEventListener('click', () => salvar(pessoas));
+  async function imagens(lista) { const a = []; for (const p of lista) a.push(await imagem(p)); return a; }
+  async function ocupado(botao, tarefa) {
+    const texto = botao.textContent; botao.disabled = true; botao.textContent = 'Gerando…';
+    try { await tarefa(); } finally { botao.disabled = false; botao.textContent = texto; }
+  }
+  $('salvarTodas').addEventListener('click', e => ocupado(e.currentTarget, async () => salvar(await imagens(pessoas))));
+  $('salvarPdf').addEventListener('click', e => ocupado(e.currentTarget, async () => salvar([await arquivoPdf(pessoas)])));
   $('pessoas').addEventListener('click', e => {
-    const b = e.target.closest('button[data-i]'); if (b) salvar([pessoas[+b.dataset.i]]);
+    const b = e.target.closest('button[data-i]');
+    if (b) ocupado(b, async () => salvar(await imagens([pessoas[+b.dataset.i]])));
   });
 })();
 </script>
