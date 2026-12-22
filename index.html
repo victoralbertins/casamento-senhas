@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Cinzel:wght@600;700&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261221c">
+<link rel="stylesheet" href="assets/style.css?v=20261221d">
 </head>
 <body>
 <div id="demo" class="faixa-demo oculto">Modo demonstração: veja <a href="?f=FAM001">um convite de família</a> ou <a href="?c=DEMO01">uma senha individual</a></div>
@@ -52,9 +52,9 @@
   </article>
 </main>
 
-<script src="assets/config.js?v=20261221c"></script>
+<script src="assets/config.js?v=20261221d"></script>
 <script src="assets/vendor/qrcode.js"></script>
-<script src="assets/app.js?v=20261221c"></script>
+<script src="assets/app.js?v=20261221d"></script>
 <script>
 (async function () {
   const { CFG, api, linkConvite, extrairSenha, qrSvg, qrNoCanvas, esc } = App;
@@ -85,7 +85,6 @@
 
   const pessoas = dados.pessoas;
   const varias = pessoas.length > 1;
-  const mesas = [...new Set(pessoas.map(p => String(p.mesa || '')).filter(Boolean))];
 
   $('para').textContent = varias ? 'Convite' : 'Convidado(a)';
   $('titulo').textContent = varias ? dados.convite : pessoas[0].nome;
@@ -112,7 +111,6 @@
       ${p.situacao === 'USADA' ? '<div class="selo-usada">✓ Entrada registrada</div>' : ''}
       <div class="qr-caixa" role="img" aria-label="QR code da senha de ${esc(p.nome)}">${qrSvg(linkConvite(p.senha))}</div>
       <p class="codigo">${esc(p.senha)}</p>
-      ${p.mesa ? `<p class="mesa">Mesa ${esc(p.mesa)}</p>` : ''}
       ${varias ? `<button class="btn claro pequeno" type="button" data-i="${i}">Salvar esta senha</button>` : ''}
     </section>`).join('');
 
@@ -202,14 +200,8 @@
     g.fillText(p.senha.split('').join(' '), W / 2, 1212);
     caps('Senha pessoal · válida para 1 pessoa', 1254, 22, SUAVE, 600, 0.14);
 
-    let y = 1280;
-    if (p.mesa) {
-      const t = 'MESA ' + p.mesa; g.font = `700 40px ${serif}`;
-      const pw = Math.max(240, g.measureText(t).width + 120), ph = 66;
-      g.fillStyle = VERDE; g.beginPath(); g.roundRect((W - pw) / 2, y, pw, ph, ph / 2); g.fill();
-      caps(t, y + 46, 38, '#fef7f1', 700, 0.12);
-      y += ph + 24;
-    } else y += 10;
+    // A mesa não aparece no convite: ela só é mostrada na leitura da portaria.
+    const y = 1316;
     ramo(y + 14);
     caps(CFG.dataCurta || CFG.data, y + 72, 34, TINTA, 600, 0.12);
     caps(CFG.local + ' (Recepção)', y + 116, 26, TINTA, 600, 0.14);

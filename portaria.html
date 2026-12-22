@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Portaria</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261221c">
+<link rel="stylesheet" href="assets/style.css?v=20261221d">
 </head>
 <body>
 <div id="demo" class="faixa-demo oculto">Modo demonstração · PIN: 1234 · senha de teste: DEMO01</div>
@@ -49,13 +49,14 @@
   <div class="icone" id="rIcone"></div>
   <div class="titulo" id="rTitulo"></div>
   <div class="nome" id="rNome"></div>
+  <div class="mesa-portaria oculto" id="rMesa"></div>
   <div class="info" id="rInfo"></div>
   <button class="btn" id="rFechar" type="button">Próximo</button>
 </div>
 
-<script src="assets/config.js?v=20261221c"></script>
+<script src="assets/config.js?v=20261221d"></script>
 <script src="assets/vendor/jsQR.js"></script>
-<script src="assets/app.js?v=20261221c"></script>
+<script src="assets/app.js?v=20261221d"></script>
 <script>
 (function () {
   const { api, extrairSenha, esc } = App;
@@ -129,8 +130,9 @@
     try {
       const r = await api({ acao: 'entrada', pin: PIN, c, por: PORTEIRO, quando });
       if (r.ok) {
-        marcar({ situacao: 'USADA', entrada: r.entrada || quando, por: PORTEIRO });
-        return mostrar('ok', 'Pode entrar', s.nome, detalhe(s));
+        // a mesa vem da planilha na hora da leitura (pode ter mudado depois do envio)
+        marcar({ situacao: 'USADA', entrada: r.entrada || quando, por: PORTEIRO, mesa: r.mesa != null ? r.mesa : s.mesa });
+        return mostrar('ok', 'Pode entrar', s.nome, detalhe(s), s.mesa);
       }
       if (r.motivo === 'usada') {
         marcar({ situacao: 'USADA', entrada: r.entrada, por: r.por });
@@ -141,14 +143,13 @@
       // Sem internet: libera com base na lista do aparelho e sincroniza depois.
       fila.push({ c, por: PORTEIRO, quando });
       marcar({ situacao: 'USADA', entrada: quando, por: PORTEIRO });
-      return mostrar('ok', 'Pode entrar', s.nome, [detalhe(s), 'sem internet, sincroniza depois'].filter(Boolean).join(' · '));
+      return mostrar('ok', 'Pode entrar', s.nome, [detalhe(s), 'sem internet, sincroniza depois'].filter(Boolean).join(' · '), s.mesa);
     }
   }
 
-  // "Mesa 12 · Família Paulo (2 de 3 entraram)"
+  // "Família Paulo (2 de 3 entraram)"
   function detalhe(s) {
     const partes = [];
-    if (s.mesa) partes.push('Mesa ' + s.mesa);
     if (s.convite && s.convite !== s.nome) {
       const fam = lista.filter(x => x.convite === s.convite && x.situacao !== 'CANCELADA');
       partes.push(`${s.convite} (${fam.filter(x => x.situacao === 'USADA').length} de ${fam.length} entraram)`);
@@ -156,12 +157,14 @@
     return partes.join(' · ');
   }
 
-  function mostrar(tipo, titulo, nome, info) {
+  function mostrar(tipo, titulo, nome, info, mesa) {
     $('resultado').className = 'resultado ' + tipo;
     $('rIcone').textContent = tipo === 'ok' ? '✓' : '✕';
     $('rTitulo').textContent = titulo;
     $('rNome').textContent = nome || '';
     $('rInfo').textContent = info || '';
+    $('rMesa').textContent = mesa ? 'Mesa ' + mesa : '';
+    $('rMesa').classList.toggle('oculto', !mesa);
     if (navigator.vibrate) navigator.vibrate(tipo === 'ok' ? 80 : [120, 80, 120]);
     $('rFechar').focus();
   }
