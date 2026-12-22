@@ -2,10 +2,18 @@
 //  CONFIGURAÇÃO DO CASAMENTO — edite só este arquivo
 // =====================================================================
 window.CASAMENTO = {
-  noivos: 'Vanessa & Gabriel',
-  iniciais: 'V & G',
+  noivos: 'Vanessa e Gabriel',
+  iniciais: 'G & V',
   data: '13 de março de 2027',
+  dataCurta: '13 • 03 • 2027',
   horario: '',                 // ex.: '16h00'
+
+  // Cerimônia (igreja)
+  cerimonia: "Igreja Matriz de Sant'Anna",
+  cerimoniaCidade: 'Vicência-PE',
+  cerimoniaMapa: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent("Igreja Matriz de Sant'Anna, Vicência - PE"),
+
+  // Recepção (onde a senha é conferida)
   local: 'Chácara Dornelas',
   endereco: 'PE-074 - Vicência, PE, 55850-000',
   mapa: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Chácara Dornelas, PE-074, Vicência - PE, 55850-000'),
@@ -19,8 +27,9 @@ window.CASAMENTO = {
   // {pessoas} = "1 pessoa" / "4 pessoas"; {link} = link com as senhas do convite.
   mensagem:
     'Olá, {nome}! 💍\n\n' +
-    'Vanessa & Gabriel têm a alegria de convidar vocês para o casamento, ' +
-    'no dia 13 de março de 2027, na Chácara Dornelas (PE-074, Vicência/PE).\n\n' +
+    'Vanessa e Gabriel têm a alegria de convidar vocês para o casamento, ' +
+    "no dia 13 de março de 2027, na Igreja Matriz de Sant'Anna (Vicência-PE), " +
+    'com recepção na Chácara Dornelas (PE-074, Vicência/PE).\n\n' +
     'Neste link estão as senhas de entrada do convite ({pessoas}). ' +
     'Cada pessoa tem a sua senha, que vale para uma entrada. ' +
     'Guarde o link ou salve as imagens das senhas no celular:\n{link}',

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Vanessa & Gabriel · Suas senhas</title>
+<title>Vanessa e Gabriel · Suas senhas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Cinzel:wght@600;700&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -15,9 +15,10 @@
 
 <main class="convite-pagina">
   <article class="convite" id="convite" aria-live="polite">
-    <div class="monograma" id="iniciais"></div>
+    <img class="igreja" src="assets/igreja.jpg" alt="Aquarela da Igreja Matriz de Sant'Anna com os noivos" width="344" height="394">
+    <p class="caps frase">É com alegria que convidamos você<br>para celebrar conosco</p>
+    <div class="ramo"><img src="assets/folha.png" alt="" width="76" height="38"></div>
     <h1 class="noivos" id="noivos"></h1>
-    <p class="frase">têm a alegria de convidar</p>
 
     <div id="carregando" class="muted">Carregando suas senhas…</div>
 
@@ -26,20 +27,26 @@
       <p class="nome-convidado" id="titulo"></p>
       <p class="valida-para" id="resumo"></p>
 
-      <dl class="detalhes" id="detalhes"></dl>
+      <ul class="agenda" id="agenda"></ul>
+
+      <div class="ramo"><img src="assets/folha.png" alt="" width="76" height="38"></div>
 
       <div id="pessoas"></div>
 
       <div class="acoes">
         <button class="btn" id="salvarTodas" type="button">Salvar senha no celular</button>
         <button class="btn claro" id="salvarPdf" type="button">Salvar em PDF</button>
-        <a class="btn claro oculto" id="mapa" target="_blank" rel="noopener">Como chegar</a>
       </div>
+      <div class="mapas">
+        <a class="btn claro" id="mapaIgreja" target="_blank" rel="noopener">Como chegar à igreja</a>
+        <a class="btn claro" id="mapa" target="_blank" rel="noopener">Como chegar à recepção</a>
+      </div>
+      <img class="mono-rodape" src="assets/monograma.png" alt="Monograma G V" width="73" height="66">
       <p class="aviso">Cada pessoa apresenta o <b>próprio QR code</b> na entrada. Cada um é único e só pode ser usado uma vez — não compartilhe fora do convite.</p>
     </div>
 
     <div id="erro" class="oculto">
-      <p class="nome-convidado" style="font-size:1.3rem">Não encontramos este convite.</p>
+      <p class="nome-convidado" style="font-size:1.4rem">Não encontramos este convite.</p>
       <p class="muted">Confira se o link está completo ou fale com os noivos.</p>
     </div>
   </article>
@@ -52,7 +59,6 @@
 (async function () {
   const { CFG, api, linkConvite, extrairSenha, qrSvg, qrNoCanvas, esc } = App;
   const $ = id => document.getElementById(id);
-  $('iniciais').textContent = CFG.iniciais;
   $('noivos').textContent = CFG.noivos;
   if (App.modoDemo) $('demo').classList.remove('oculto');
 
@@ -87,13 +93,17 @@
     ? `${pessoas.length} senhas · uma para cada pessoa`
     : 'Senha pessoal · válida para 1 pessoa';
 
-  const det = [['Data', CFG.data]];
-  if (CFG.horario) det.push(['Horário', CFG.horario]);
-  det.push(['Local', CFG.local + (CFG.endereco ? ' · ' + CFG.endereco : '')]);
-  $('detalhes').innerHTML = det.map(([k, v], i) =>
-    `<div class="${(i === det.length - 1 && det.length % 2 === 1) ? 'largo' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`
-  ).join('');
-  if (CFG.mapa) { $('mapa').href = CFG.mapa; $('mapa').classList.remove('oculto'); }
+  const ic = {
+    data: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h1M11.5 13h1M15.5 13h1M7.5 16.5h1M11.5 16.5h1" stroke-width="2"/></svg>',
+    igreja: '<svg viewBox="0 0 24 24"><path d="M12 2v5M10 4h4M12 7l-5 4v9h10v-9z"/><path d="M3 20h18M3 20v-6l4-3M21 20v-6l-4-3M10.5 20v-3.5a1.5 1.5 0 0 1 3 0V20"/></svg>',
+    taca: '<svg viewBox="0 0 24 24"><path d="M5 3h5l-.4 5a2.1 2.1 0 0 1-4.2 0zM7.5 10v8M5 20.5h5M14 3h5l.4 5a2.1 2.1 0 0 1-4.2 0zM16.5 10v8M14 20.5h5"/></svg>',
+  };
+  const agenda = [[ic.data, `<b>${esc(CFG.dataCurta || CFG.data)}</b>${CFG.horario ? `<span>${esc(CFG.horario)}</span>` : ''}`]];
+  if (CFG.cerimonia) agenda.push([ic.igreja, `${esc(CFG.cerimonia)}<span>${esc(CFG.cerimoniaCidade || '')} · Cerimônia</span>`]);
+  agenda.push([ic.taca, `${esc(CFG.local)} <small>(Recepção)</small>${CFG.endereco ? `<span>${esc(CFG.endereco)}</span>` : ''}`]);
+  $('agenda').innerHTML = agenda.map(([i, t]) => `<li>${i}<div>${t}</div></li>`).join('');
+  if (CFG.mapa) $('mapa').href = CFG.mapa; else $('mapa').remove();
+  if (CFG.cerimoniaMapa) $('mapaIgreja').href = CFG.cerimoniaMapa; else $('mapaIgreja').remove();
 
   // Um cartão (nome + QR + código) por pessoa.
   $('pessoas').innerHTML = pessoas.map((p, i) => `
@@ -113,43 +123,97 @@
   $('conteudo').classList.remove('oculto');
 
   // --------- gera a imagem de uma senha para salvar na galeria ---------
+  const carregarImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  const recursos = Promise.all([carregarImg('assets/igreja.jpg'), carregarImg('assets/folha.png'), carregarImg('assets/monograma.png')]);
+
   async function desenhar(p) {
-    try { await document.fonts.ready; } catch (e) {}
+    const serif = "'Cormorant Garamond', Georgia, serif", script = "'Great Vibes', cursive";
+    try {
+      await Promise.all([`96px ${script}`, `600 60px ${serif}`, `700 30px ${serif}`, `500 30px ${serif}`, `600 30px Cinzel`, `700 30px Cinzel`]
+        .map(f => document.fonts.load(f)));
+      await document.fonts.ready;
+    } catch (e) {}
+    const [igreja, folha, mono] = await recursos;
+    const VERDE = '#3b4710', OURO = '#aa8d51', TINTA = '#2b2622', SUAVE = '#6e665c';
     const link = linkConvite(p.senha);
     const W = 1080, H = 1620, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const g = cv.getContext('2d');
-    g.fillStyle = '#f7f3ec'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fffdf9'; g.fillRect(60, 60, W - 120, H - 120);
-    g.strokeStyle = '#e6dfd2'; g.lineWidth = 3; g.strokeRect(84, 84, W - 168, H - 168);
+    g.fillStyle = '#fef7f1'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = OURO; g.lineWidth = 2; g.strokeRect(48, 48, W - 96, H - 96);
+    g.lineWidth = 1; g.strokeRect(60, 60, W - 120, H - 120);
     g.textAlign = 'center';
-    const serif = "'Cormorant Garamond', Georgia, serif";
-    g.fillStyle = '#b08d57'; g.font = `500 40px ${serif}`;
-    g.fillText(CFG.iniciais.split('').join(' '), W / 2, 210);
-    g.fillStyle = '#1f2a24'; g.font = `500 96px ${serif}`;
-    g.fillText(CFG.noivos, W / 2, 320);
-    g.fillStyle = '#6b736c'; g.font = `italic 500 44px ${serif}`;
-    g.fillText(CFG.data, W / 2, 390);
-    g.font = '500 28px Inter, sans-serif';
-    g.fillText('CONVIDADO(A)', W / 2, 480);
-    g.fillStyle = '#1f2a24'; g.font = `600 64px ${serif}`;
-    let nome = p.nome; while (g.measureText(nome).width > W - 240 && nome.length > 4) nome = nome.slice(0, -2) + '…';
-    g.fillText(nome, W / 2, 555);
-    const q = 560, qx = (W - q) / 2, qy = 620;
-    g.fillStyle = '#fff'; g.fillRect(qx - 30, qy - 30, q + 60, q + 60);
-    g.strokeStyle = '#e6dfd2'; g.strokeRect(qx - 30, qy - 30, q + 60, q + 60);
-    qrNoCanvas(g, link, qx, qy, q);
-    g.fillStyle = '#1f2a24'; g.font = '600 64px ui-monospace, Menlo, monospace';
-    g.fillText(p.senha.split('').join(' '), W / 2, 1320);
-    g.fillStyle = '#6b736c'; g.font = '400 30px Inter, sans-serif';
-    g.fillText('Senha pessoal · válida para 1 pessoa', W / 2, 1368);
-    if (p.mesa) {
-      g.fillStyle = '#b08d57'; g.font = '600 52px Inter, sans-serif';
-      g.fillText('Mesa ' + p.mesa, W / 2, 1440);
+    // Texto em caixa alta espaçada, como na arte do convite.
+    const caps = (t, y, px, cor, peso = 600, esp = 0.16) => {
+      g.font = `${peso} ${px}px ${serif}`; g.fillStyle = cor;
+      const letras = t.toUpperCase().split(''), extra = px * esp;
+      const fonte = c => /\d/.test(c) ? `${peso} ${px * .92}px Cinzel, ${serif}` : `${peso} ${px}px ${serif}`;
+      const larg = letras.reduce((w, c) => { g.font = fonte(c); return w + g.measureText(c).width + extra; }, -extra);
+      let x = (W - larg) / 2; g.textAlign = 'left';
+      letras.forEach(c => { g.font = fonte(c);
+        g.fillText(c, x, y); x += g.measureText(c).width + extra; });
+      g.textAlign = 'center';
+    };
+    const ramo = y => {
+      g.strokeStyle = OURO; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(200, y); g.lineTo(W / 2 - 60, y); g.moveTo(W / 2 + 60, y); g.lineTo(W - 200, y); g.stroke();
+      if (folha) g.drawImage(folha, W / 2 - 46, y - 23, 92, 46);
+    };
+
+    if (igreja) {
+      const h = 280, w = h * igreja.width / igreja.height, x = (W - w) / 2, y = 84;
+      g.save(); g.drawImage(igreja, x, y, w, h);
+      // Funde as bordas da aquarela no papel.
+      const bordas = [[x, y, w, 28, 0, 1], [x, y + h - 28, w, 28, 0, -1]];
+      bordas.forEach(([bx, by, bw, bh, , d]) => {
+        const gr = g.createLinearGradient(0, by, 0, by + bh);
+        gr.addColorStop(d > 0 ? 0 : 1, 'rgba(254,247,241,1)'); gr.addColorStop(d > 0 ? 1 : 0, 'rgba(254,247,241,0)');
+        g.fillStyle = gr; g.fillRect(bx, by, bw, bh);
+      });
+      [[x, 1], [x + w - 28, -1]].forEach(([bx, d]) => {
+        const gr = g.createLinearGradient(bx, 0, bx + 28, 0);
+        gr.addColorStop(d > 0 ? 0 : 1, 'rgba(254,247,241,1)'); gr.addColorStop(d > 0 ? 1 : 0, 'rgba(254,247,241,0)');
+        g.fillStyle = gr; g.fillRect(bx, y, 28, h);
+      });
+      g.restore();
     }
-    g.fillStyle = '#6b736c'; g.font = '400 28px Inter, sans-serif';
-    g.fillText(CFG.local, W / 2, p.mesa ? 1488 : 1430);
-    if (CFG.endereco) g.fillText(CFG.endereco, W / 2, p.mesa ? 1524 : 1466);
+    g.fillStyle = VERDE; g.font = `104px ${script}`;
+    g.fillText(CFG.noivos, W / 2, 452);
+    ramo(526);
+    caps('Convidado(a)', 580, 26, SUAVE, 600, 0.22);
+    g.fillStyle = TINTA; g.font = `600 60px ${serif}`;
+    let nome = p.nome; while (g.measureText(nome).width > W - 260 && nome.length > 4) nome = nome.slice(0, -2) + '…';
+    g.fillText(nome, W / 2, 638);
+
+    // QR com cantoneiras verdes (como os QR codes da arte).
+    const q = 400, qx = (W - q) / 2, qy = 704, m = 26, c = 54;
+    g.fillStyle = '#fff'; g.fillRect(qx - m, qy - m, q + 2 * m, q + 2 * m);
+    qrNoCanvas(g, link, qx, qy, q);
+    g.strokeStyle = VERDE; g.lineWidth = 6; g.lineCap = 'round';
+    const x0 = qx - m - 8, y0 = qy - m - 8, x1 = qx + q + m + 8, y1 = qy + q + m + 8;
+    g.beginPath();
+    g.moveTo(x0, y0 + c); g.lineTo(x0, y0); g.lineTo(x0 + c, y0);
+    g.moveTo(x1 - c, y0); g.lineTo(x1, y0); g.lineTo(x1, y0 + c);
+    g.moveTo(x1, y1 - c); g.lineTo(x1, y1); g.lineTo(x1 - c, y1);
+    g.moveTo(x0 + c, y1); g.lineTo(x0, y1); g.lineTo(x0, y1 - c);
+    g.stroke();
+
+    g.fillStyle = TINTA; g.font = '600 58px ui-monospace, Menlo, monospace';
+    g.fillText(p.senha.split('').join(' '), W / 2, 1212);
+    caps('Senha pessoal · válida para 1 pessoa', 1254, 22, SUAVE, 600, 0.14);
+
+    let y = 1280;
+    if (p.mesa) {
+      const t = 'MESA ' + p.mesa; g.font = `700 40px ${serif}`;
+      const pw = Math.max(240, g.measureText(t).width + 120), ph = 66;
+      g.fillStyle = VERDE; g.beginPath(); g.roundRect((W - pw) / 2, y, pw, ph, ph / 2); g.fill();
+      caps(t, y + 46, 38, '#fef7f1', 700, 0.12);
+      y += ph + 24;
+    } else y += 10;
+    ramo(y + 14);
+    caps(CFG.dataCurta || CFG.data, y + 72, 34, TINTA, 600, 0.12);
+    caps(CFG.local + ' (Recepção)', y + 116, 26, TINTA, 600, 0.14);
+    if (CFG.endereco) caps(CFG.endereco, y + 152, 21, SUAVE, 600, 0.12);
     return cv;
   }
 
