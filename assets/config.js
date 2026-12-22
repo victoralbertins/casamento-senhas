@@ -18,6 +18,9 @@ window.CASAMENTO = {
   endereco: 'PE-074 - Vicência, PE, 55850-000',
   mapa: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Chácara Dornelas, PE-074, Vicência - PE, 55850-000'),
 
+  // Lista de presentes (botão em destaque no convite). Deixe '' para esconder.
+  presentes: 'https://script.google.com/macros/s/AKfycbyFL_QLqC0E4vgI0OKKeiAjuRM39v4xygzDbnB728MB8nrNzJWR_ydsj_r4qmuaby45zA/exec',
+
   // URL do Apps Script publicado como "App da Web" (termina em /exec).
   // Enquanto estiver vazio, o site funciona em MODO DEMONSTRAÇÃO.
   api: 'https://script.google.com/macros/s/AKfycbx4rPxVFHVg9SG366ClBSQrIQtn449mdO6z0x4VOzdo7gfo7ZqFuQ1OKsYED599Rm_P/exec',

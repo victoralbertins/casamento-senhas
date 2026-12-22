@@ -112,6 +112,12 @@ input[type=text], input[type=password], input[type=search], select {
 }
 .pessoa .btn.pequeno { margin-top: 4px; }
 .pessoa .mesa + .btn { display: flex; margin: 4px auto 0; width: fit-content; }
+.convite .btn.presentes {
+  margin-top: 16px; width: 100%; min-height: 52px; font-size: 1.1rem;
+  background: linear-gradient(135deg, #c4a465, #aa8d51 55%, #94773f); border-color: #94773f; color: #fff;
+  box-shadow: 0 4px 14px rgba(170,141,81,.35);
+}
+.convite .btn.presentes:hover { filter: brightness(1.05); }
 .acoes, .mapas { display: flex; flex-direction: column; gap: 10px; }
 .mapas { margin-top: 10px; }
 .convite .btn { font-family: var(--serif); font-weight: 700; font-size: 1rem; letter-spacing: .1em; text-transform: uppercase; }
@@ -189,7 +195,7 @@ input[type=text], input[type=password], input[type=search], select {
   @page { margin: 10mm; }
   html, body { background: #fff; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .faixa-demo, .acoes, .mapas, .pessoa .btn, .aviso { display: none !important; }
+  .faixa-demo, .acoes, .mapas, .presentes, .pessoa .btn, .aviso { display: none !important; }
   .convite-pagina { min-height: 0; padding: 0; display: block; }
   .convite { max-width: 120mm; margin: 0 auto; box-shadow: none; padding: 18px 22px; zoom: .9; }
   .igreja { width: 36%; margin-bottom: 8px; }
