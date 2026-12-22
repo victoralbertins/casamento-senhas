@@ -89,7 +89,6 @@
 
   const det = [['Data', CFG.data]];
   if (CFG.horario) det.push(['Horário', CFG.horario]);
-  if (mesas.length === 1) det.push(['Mesa', mesas[0]]);
   det.push(['Local', CFG.local + (CFG.endereco ? ' · ' + CFG.endereco : '')]);
   $('detalhes').innerHTML = det.map(([k, v], i) =>
     `<div class="${(i === det.length - 1 && det.length % 2 === 1) ? 'largo' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`
@@ -103,7 +102,7 @@
       ${p.situacao === 'USADA' ? '<div class="selo-usada">✓ Entrada registrada</div>' : ''}
       <div class="qr-caixa" role="img" aria-label="QR code da senha de ${esc(p.nome)}">${qrSvg(linkConvite(p.senha))}</div>
       <p class="codigo">${esc(p.senha)}</p>
-      ${varias && mesas.length > 1 && p.mesa ? `<p class="valida-para">Mesa ${esc(p.mesa)}</p>` : ''}
+      ${p.mesa ? `<p class="mesa">Mesa ${esc(p.mesa)}</p>` : ''}
       ${varias ? `<button class="btn claro pequeno" type="button" data-i="${i}">Salvar esta senha</button>` : ''}
     </section>`).join('');
 
@@ -143,8 +142,14 @@
     g.fillStyle = '#1f2a24'; g.font = '600 64px ui-monospace, Menlo, monospace';
     g.fillText(p.senha.split('').join(' '), W / 2, 1320);
     g.fillStyle = '#6b736c'; g.font = '400 30px Inter, sans-serif';
-    g.fillText('Senha pessoal · válida para 1 pessoa', W / 2, 1375);
-    g.fillText(CFG.local + (p.mesa ? '  ·  Mesa ' + p.mesa : ''), W / 2, 1425);
+    g.fillText('Senha pessoal · válida para 1 pessoa', W / 2, 1368);
+    if (p.mesa) {
+      g.fillStyle = '#b08d57'; g.font = '600 52px Inter, sans-serif';
+      g.fillText('Mesa ' + p.mesa, W / 2, 1440);
+    }
+    g.fillStyle = '#6b736c'; g.font = '400 28px Inter, sans-serif';
+    g.fillText(CFG.local, W / 2, p.mesa ? 1488 : 1430);
+    if (CFG.endereco) g.fillText(CFG.endereco, W / 2, p.mesa ? 1524 : 1466);
     return cv;
   }
 

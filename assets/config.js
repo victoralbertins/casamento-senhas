@@ -6,9 +6,9 @@ window.CASAMENTO = {
   iniciais: 'V & G',
   data: '13 de março de 2027',
   horario: '',                 // ex.: '16h00'
-  local: 'Chácara Jó',
-  endereco: '',                // ex.: 'Estrada X, km 3 — Aldeia, Camaragibe/PE'
-  mapa: '',                    // link do Google Maps do local
+  local: 'Chácara Dornelas',
+  endereco: 'PE-074 - Vicência, PE, 55850-000',
+  mapa: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Chácara Dornelas, PE-074, Vicência - PE, 55850-000'),
 
   // URL do Apps Script publicado como "App da Web" (termina em /exec).
   // Enquanto estiver vazio, o site funciona em MODO DEMONSTRAÇÃO.
@@ -20,7 +20,7 @@ window.CASAMENTO = {
   mensagem:
     'Olá, {nome}! 💍\n\n' +
     'Vanessa & Gabriel têm a alegria de convidar vocês para o casamento, ' +
-    'no dia 13 de março de 2027, na Chácara Jó.\n\n' +
+    'no dia 13 de março de 2027, na Chácara Dornelas (PE-074, Vicência/PE).\n\n' +
     'Neste link estão as senhas de entrada do convite ({pessoas}). ' +
     'Cada pessoa tem a sua senha, que vale para uma entrada. ' +
     'Guarde o link ou salve as imagens das senhas no celular:\n{link}',

@@ -87,6 +87,7 @@ input[type=text], input[type=password], input[type=search], select {
 #pessoas { margin: 0 0 18px; }
 .pessoa-nome { font-family: var(--serif); font-size: 1.35rem; font-weight: 600; margin: 0 0 10px; }
 .pessoa .codigo { margin-bottom: 8px; }
+.mesa { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; color: var(--dourado); margin: 4px 0 14px; letter-spacing: .02em; font-variant-numeric: lining-nums; }
 .pessoa .btn.pequeno { margin-top: 4px; }
 .acoes { display: flex; flex-direction: column; gap: 10px; }
 .aviso { font-size: .8rem; color: var(--suave); margin: 16px 0 0; }
@@ -151,3 +152,4 @@ input[type=text], input[type=password], input[type=search], select {
 .resultado .info { font-size: 1.1rem; opacity: .92; }
 .resultado .btn { margin-top: 28px; background: #fff; color: var(--tinta); border-color: #fff; min-width: 200px; }
 .status-rede { font-size: .8rem; }
+#detalhes dd { font-variant-numeric: lining-nums; }
