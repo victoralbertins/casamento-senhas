@@ -19,6 +19,14 @@ Os dados ficam na **Planilha_Casamento**, em duas abas geradas a partir da aba *
 nome para todas as pessoas do mesmo convite (ex.: `Família Jones`). Quem ficar com a coluna J vazia
 recebe um convite só seu.
 
+**Online ou físico:** a coluna **Online?** (caixa de seleção) da aba *Convidados* diz quem recebe o
+convite pelo site. Só os marcados têm senha válida e convite na lista de envio. Os desmarcados ficam
+com a senha `NÃO ONLINE` (não aparece em convite e a portaria mostra "Convite físico"). Marcando depois
+e rodando o menu de novo, a mesma senha volta a valer. Sem essa coluna, todos são considerados online.
+
+**Mesa:** não aparece no convite; só na tela da portaria. Pode ser preenchida/alterada a qualquer
+momento na coluna H (rode o menu depois para atualizar).
+
 ## Como colocar no ar
 
 ### 1. Apps Script (na planilha)

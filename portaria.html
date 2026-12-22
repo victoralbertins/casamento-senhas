@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Portaria</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261221e">
+<link rel="stylesheet" href="assets/style.css?v=20261221f">
 </head>
 <body>
 <div id="demo" class="faixa-demo oculto">Modo demonstração · PIN: 1234 · senha de teste: DEMO01</div>
@@ -54,9 +54,9 @@
   <button class="btn" id="rFechar" type="button">Próximo</button>
 </div>
 
-<script src="assets/config.js?v=20261221e"></script>
+<script src="assets/config.js?v=20261221f"></script>
 <script src="assets/vendor/jsQR.js"></script>
-<script src="assets/app.js?v=20261221e"></script>
+<script src="assets/app.js?v=20261221f"></script>
 <script>
 (function () {
   const { api, extrairSenha, esc } = App;
@@ -79,7 +79,7 @@
 
   function contar() {
     const ent = lista.filter(s => s.situacao === 'USADA').length;
-    const val = lista.filter(s => s.situacao !== 'CANCELADA').length;
+    const val = lista.filter(s => s.situacao !== 'CANCELADA' && s.situacao !== 'NÃO ONLINE').length;
     $('nEntraram').textContent = ent;
     $('nFaltam').textContent = val - ent;
     $('nTotal').textContent = val;
@@ -118,6 +118,7 @@
     const s = lista.find(x => x.senha === c);
     if (!s) return mostrar('erro', 'Senha não encontrada', '', c);
     if (s.situacao === 'CANCELADA') return mostrar('erro', 'Senha cancelada', s.nome, 'Chame os noivos ou o cerimonial');
+    if (s.situacao === 'NÃO ONLINE') return mostrar('erro', 'Convite físico', s.nome, 'Não tem senha online — confira pela lista do convite físico', s.mesa);
     if (s.situacao === 'USADA') return mostrar('erro', 'Senha já usada', s.nome, `Entrou às ${hora(s.entrada)}${s.por ? ' · conferida por ' + s.por : ''}`);
 
     const quando = agora();
@@ -138,6 +139,7 @@
         marcar({ situacao: 'USADA', entrada: r.entrada, por: r.por });
         return mostrar('erro', 'Senha já usada', s.nome, `Entrou às ${hora(r.entrada)}${r.por ? ' · conferida por ' + r.por : ''}`);
       }
+      if (r.motivo === 'naoonline') return mostrar('erro', 'Convite físico', s.nome, 'Não tem senha online — confira pela lista do convite físico', r.mesa);
       return mostrar('erro', r.motivo === 'cancelada' ? 'Senha cancelada' : 'Senha não encontrada', s.nome, '');
     } catch (e) {
       // Sem internet: libera com base na lista do aparelho e sincroniza depois.
@@ -151,7 +153,7 @@
   function detalhe(s) {
     const partes = [];
     if (s.convite && s.convite !== s.nome) {
-      const fam = lista.filter(x => x.convite === s.convite && x.situacao !== 'CANCELADA');
+      const fam = lista.filter(x => x.convite === s.convite && x.situacao !== 'CANCELADA' && x.situacao !== 'NÃO ONLINE');
       partes.push(`${s.convite} (${fam.filter(x => x.situacao === 'USADA').length} de ${fam.length} entraram)`);
     }
     return partes.join(' · ');

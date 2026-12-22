@@ -6,18 +6,26 @@
  * que foram encerradas; as respostas já gravadas continuam na aba Confirmações).
  * Veja o passo a passo no README.md do repositório.
  *
- * Aba de origem:  "Convidados"  (A = nome, B = lado, E = RSVP, H = mesa, J = convite/família)
+ * Aba de origem:  "Convidados"  (A = nome, B = lado, E = RSVP, H = mesa, J = convite/família,
+ *                                 coluna "Online?" = caixa marcada para quem recebe o convite online)
  * Abas geradas:   "Senhas"      (uma linha por pessoa: cada pessoa tem a sua senha)
  *                 "Convites"    (uma linha por família: um link e um WhatsApp por convite)
  *
  * Quem tiver o mesmo texto na coluna J da aba Convidados fica no mesmo convite
  * (ex.: "Família Jones"). Com a coluna J vazia, a pessoa recebe um convite só dela.
+ *
+ * Só quem está marcado na coluna "Online?" tem senha válida. Quem está desmarcado
+ * (convite físico) fica com a senha "NÃO ONLINE": não aparece em convite, não entra na
+ * lista de envio e não vale na portaria. Marcando depois, a mesma senha volta a valer.
  */
 
 const ABA_CONVIDADOS = 'Convidados';
 const ABA_SENHAS = 'Senhas';
 const ABA_CONVITES = 'Convites';
 const COL_CONVITE_CONVIDADOS = 10; // coluna J
+const NAO_ONLINE = 'NÃO ONLINE';
+// Senha que vale (aparece no convite e é aceita na portaria).
+const ativa_ = s => s.situacao !== 'CANCELADA' && s.situacao !== NAO_ONLINE;
 
 const CAB_SENHAS = ['Senha', 'Convidado', 'Convite', 'Lado', 'Mesa',
   'Situação', 'Entrada em', 'Conferida por'];
@@ -72,11 +80,18 @@ function gerarSenhas() {
   }
   const aba = abaCom_(ABA_SENHAS, CAB_SENHAS);
 
+  // Coluna "Online?" (caixa de seleção), procurada pelo título. Sem ela, todos são online.
+  const titulos = conv.getRange(1, 1, 1, conv.getLastColumn()).getDisplayValues()[0]
+    .map(t => t.trim().toLowerCase());
+  const colOnline = titulos.findIndex(t => t.startsWith('online')) + 1; // 0 = não existe
+  const largura = Math.max(COL_CONVITE_CONVIDADOS, colOnline);
+  const marcado = v => v === true || /^(true|sim|s|x|verdadeiro|1)$/i.test(String(v).trim());
+
   // Lê os convidados e define o nome do convite de cada um.
   const contagem = {};
-  const convidados = conv.getRange(2, 1, Math.max(conv.getLastRow() - 1, 1), COL_CONVITE_CONVIDADOS).getValues()
+  const convidados = conv.getRange(2, 1, Math.max(conv.getLastRow() - 1, 1), largura).getValues()
     .map(r => ({ nome: String(r[0]).trim(), lado: r[1], rsvp: String(r[4]).trim().toLowerCase(),
-      mesa: r[7], grupo: String(r[9] || '').trim() }))
+      mesa: r[7], grupo: String(r[9] || '').trim(), online: !colOnline || marcado(r[colOnline - 1]) }))
     .filter(c => c.nome && c.rsvp !== 'não' && c.rsvp !== 'nao');
   convidados.forEach(c => { const k = c.nome.toLowerCase(); contagem[k] = (contagem[k] || 0) + 1; });
 
@@ -90,13 +105,16 @@ function gerarSenhas() {
   const vistos = {}, novas = [];
   const blocoAtual = atuais.length
     ? aba.getRange(2, CS.convite, aba.getLastRow() - 1, 3).getValues() : [];
-  let mudou = false;
+  const situacoes = atuais.length
+    ? aba.getRange(2, CS.situacao, aba.getLastRow() - 1, 1).getValues() : [];
+  let mudou = false, mudouSituacao = false, online = 0;
 
   convidados.forEach(c => {
     const k = c.nome.toLowerCase();
     vistos[k] = (vistos[k] || 0) + 1;
     // Sem coluna J: convite individual (nomes repetidos ganham um número).
     const convite = c.grupo || (contagem[k] > 1 ? c.nome + ' (' + vistos[k] + ')' : c.nome);
+    if (c.online) online++;
 
     if (vistos[k] <= (jaTem[k] || 0)) {
       // Já tem senha: só atualiza convite, lado e mesa se mudaram.
@@ -104,20 +122,27 @@ function gerarSenhas() {
       const i = s.linha - 2;
       const novo = [convite, c.lado, c.mesa];
       if (blocoAtual[i].some((v, j) => String(v) !== String(novo[j]))) { blocoAtual[i] = novo; mudou = true; }
+      // Online desmarcado desativa a senha; marcado de novo, ela volta a valer (USADA não muda).
+      const sit = String(situacoes[i][0] || 'VÁLIDA');
+      const nova = !c.online && sit === 'VÁLIDA' ? NAO_ONLINE : (c.online && sit === NAO_ONLINE ? 'VÁLIDA' : sit);
+      if (nova !== sit) { situacoes[i][0] = nova; mudouSituacao = true; }
       return;
     }
     let senha;
     do { senha = novoCodigo_(); } while (usadas.has(senha));
     usadas.add(senha);
-    novas.push([senha, c.nome, convite, c.lado, c.mesa, 'VÁLIDA', '', '']);
+    novas.push([senha, c.nome, convite, c.lado, c.mesa, c.online ? 'VÁLIDA' : NAO_ONLINE, '', '']);
   });
 
   if (mudou) aba.getRange(2, CS.convite, blocoAtual.length, 3).setValues(blocoAtual);
+  if (mudouSituacao) aba.getRange(2, CS.situacao, situacoes.length, 1).setValues(situacoes);
   if (novas.length) aba.getRange(aba.getLastRow() + 1, 1, novas.length, CAB_SENHAS.length).setValues(novas);
 
   const nConvites = montarConvites_(usadas);
   SpreadsheetApp.getUi().alert(
-    novas.length + ' senha(s) nova(s). Total: ' + (atuais.length + novas.length) + ' senhas em ' + nConvites + ' convites.');
+    online + ' convidado(s) online com senha válida, em ' + nConvites + ' convites.\n' +
+    (convidados.length - online) + ' sem convite online (senha desativada: "' + NAO_ONLINE + '").\n' +
+    novas.length + ' senha(s) nova(s) nesta rodada.');
 }
 
 // Reescreve a aba Convites a partir da aba Senhas, mantendo código, WhatsApp e datas.
@@ -129,7 +154,7 @@ function montarConvites_(usadas) {
 
   const grupos = [], porNome = {};
   lerSenhas_(SpreadsheetApp.getActive().getSheetByName(ABA_SENHAS))
-    .filter(s => s.situacao !== 'CANCELADA')
+    .filter(ativa_)
     .forEach(s => {
       if (!porNome[s.convite]) { porNome[s.convite] = { convite: s.convite, pessoas: [] }; grupos.push(porNome[s.convite]); }
       porNome[s.convite].pessoas.push(s);
@@ -148,6 +173,7 @@ function montarConvites_(usadas) {
   // para não perder o WhatsApp digitado.
   Object.keys(antigos).forEach(k => {
     const a = antigos[k];
+    if (!a.whats && !a.enviado && !a.abriu) return; // nada a preservar
     linhas.push([a.codigo, a.convite, 0, '', '', a.whats, '', a.enviado, a.abriu]);
   });
 
@@ -234,7 +260,7 @@ function responder_(p) {
     case 'familia': {
       const cv = lerConvites_().find(x => x.codigo === f);
       if (!cv) return { ok: false, motivo: 'inexistente' };
-      const pessoas = lerSenhas_(aba).filter(s => s.convite === cv.convite && s.situacao !== 'CANCELADA');
+      const pessoas = lerSenhas_(aba).filter(s => s.convite === cv.convite && ativa_(s));
       if (!pessoas.length) return { ok: false, motivo: 'inexistente' };
       marcarAbriu(cv);
       return { ok: true, codigo: cv.codigo, convite: cv.convite, pessoas: pessoas.map(publico) };
@@ -244,7 +270,7 @@ function responder_(p) {
     case 'convite': {
       const s = lerSenhas_(aba).find(x => x.senha === c);
       if (!s) return { ok: false, motivo: 'inexistente' };
-      if (s.situacao === 'CANCELADA') return { ok: false, motivo: 'cancelada' };
+      if (!ativa_(s)) return { ok: false, motivo: 'cancelada' };
       marcarAbriu(lerConvites_().find(x => x.convite === s.convite));
       return Object.assign({ ok: true, convite: s.convite }, publico(s));
     }
@@ -276,6 +302,7 @@ function responder_(p) {
         const s = lerSenhas_(aba).find(x => x.senha === c);
         if (!s) return { ok: false, motivo: 'inexistente' };
         if (s.situacao === 'CANCELADA') return { ok: false, motivo: 'cancelada', nome: s.nome };
+        if (s.situacao === NAO_ONLINE) return { ok: false, motivo: 'naoonline', nome: s.nome, mesa: s.mesa };
         if (s.situacao === 'USADA') return { ok: false, motivo: 'usada', nome: s.nome, mesa: s.mesa, entrada: s.entrada, por: s.por };
         const quando = p.quando || agora();
         aba.getRange(s.linha, CS.situacao, 1, 3).setValues([['USADA', quando, p.por || '']]);
