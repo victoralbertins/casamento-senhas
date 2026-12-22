@@ -179,3 +179,21 @@ input[type=text], input[type=password], input[type=search], select {
 .resultado .info { font-size: 1.1rem; opacity: .92; }
 .resultado .btn { margin-top: 28px; background: #fff; color: var(--tinta); border-color: #fff; min-width: 200px; }
 .status-rede { font-size: .8rem; }
+
+/* ---------------- Impressão / "Salvar como PDF" do navegador ---------------- */
+@media print {
+  @page { margin: 10mm; }
+  html, body { background: #fff; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .faixa-demo, .acoes, .mapas, .pessoa .btn, .aviso { display: none !important; }
+  .convite-pagina { min-height: 0; padding: 0; display: block; }
+  .convite { max-width: 120mm; margin: 0 auto; box-shadow: none; padding: 18px 22px; zoom: .9; }
+  .igreja { width: 36%; margin-bottom: 8px; }
+  .noivos { font-size: 2.8rem; margin-bottom: 8px; }
+  .valida-para { margin-bottom: 12px; }
+  .agenda { gap: 8px; }
+  .pessoa { padding: 8px 0 10px; }
+  .pessoa + .pessoa { padding-top: 14px; }
+  .mono-rodape { margin-top: 6px; width: 56px; }
+  .pessoa, .agenda, .ramo, .noivos { break-inside: avoid; page-break-inside: avoid; }
+}

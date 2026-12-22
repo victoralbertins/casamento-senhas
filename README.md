@@ -62,3 +62,5 @@ no contato certo; se estiver vazia, o WhatsApp pede para escolher o contato.
 ## Testar sem planilha
 Com `api: ''` em `assets/config.js` o site roda em **modo demonstração** (PIN `1234`,
 convite de família `?f=FAM001`, senha individual `?c=DEMO01`).
+
+> Ao alterar `assets/style.css`, `config.js` ou `app.js`, troque o número `?v=...` nos `<link>`/`<script>` dos três HTML, para os navegadores não usarem a versão antiga guardada.
